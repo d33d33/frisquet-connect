@@ -14,6 +14,7 @@ pub mod data3;
 pub mod data4;
 pub mod date;
 pub mod holiday;
+pub mod log;
 pub mod pair;
 pub mod promiscuous;
 pub mod sensors;

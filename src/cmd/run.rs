@@ -1,25 +1,76 @@
 use chrono::Duration;
 use std::error::Error;
-use std::thread;
+use std::{thread};
+use warp10::{Data, Label, Value};
+use reqwest::header::{HeaderMap, HeaderName};
+use warp10::Warp10Serializable;
 
-use crate::config::Config;
-use crate::connect::sonde::{send_init, send_temperature};
-use crate::datasource::externaltemperature::homeassistant;
+
+use crate::config::{Config, WarpConfig};
+use crate::connect::sensors::{SensorsMsg, connect_sensors};
 use crate::rf::RFClient;
 
 pub fn run(rf: &mut Box<dyn RFClient>, config: &mut Config) -> Result<(), Box<dyn Error>> {
-    let sonde_config = config.sonde()?;
-    if sonde_config.send_init.unwrap_or(false) {
-        let (_meta, _sensor) = send_init(rf, sonde_config)?;
-        sonde_config.send_init = Some(false);
-    }
-    config.write()?;
-
     loop {
-        let temperature = homeassistant::get_ha_client(config.home_assistant()?)?;
-        println!("Set temperature to: {:.1}", temperature);
-        let (_meta, _sensor) = send_temperature(rf, config.sonde()?, temperature)?;
+        match connect_sensors(rf, config.frisquet()?) {
+            Err(err) => {
+                println!("rf error: {:?}", err);
+            }
+            Ok((_meta, sensor)) => {
+                send_metrics(sensor, config.warp()?)
+            }
+        }
 
-        thread::sleep(Duration::minutes(3).to_std()?);
+        thread::sleep(Duration::seconds(30).to_std()?);
     }
+}
+
+fn send_metrics(sensor: SensorsMsg, config: &WarpConfig) {
+    let client = reqwest::blocking::Client::new();
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        HeaderName::from_static("x-warp10-token"), 
+        config.token.parse().unwrap()
+    );
+
+
+    let data = vec![
+        new_gts_with_temp("ecs", sensor.temp_ecs),
+        new_gts_with_temp("cdc", sensor.temp_cdc),
+        new_gts_with_temp("depart", sensor.temp_depart_1),
+        new_gts_with_temp("ambiance", sensor.temp_ambi_1),
+        new_gts_with_temp("consigne", sensor.temp_cons_1),
+        new_gts_with_temp("exterieur", sensor.temp_exterieur),
+    ];
+
+    let response = client
+        .post(&config.url)
+        .headers(headers)
+        .header("content-type", "text/plain; charset=utf-8")
+        .body(serialize_data(&data))
+        .send();
+
+    if response.is_err() {
+        let err = response.unwrap_err();
+        println!("error: {:?}", err);
+        println!("http error: {:?}", err.status());
+    }
+}
+
+fn new_gts_with_temp(name: &str, temp: i16) -> Data{
+    Data::new_without_time(
+        None,
+        format!("home.boiler.temperature.{}", name),
+        vec![
+            Label::new("name", "frisquet"),
+        ],
+        Value::Double(temp as f64 / 10.0),
+    )
+}
+
+fn serialize_data(data: &[Data]) -> String {
+    data.iter()
+        .map(|d| d.warp10_serialize())
+        .collect::<Vec<_>>()
+        .join("\n")
 }

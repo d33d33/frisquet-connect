@@ -12,6 +12,7 @@ pub mod data4;
 pub mod date;
 pub mod pair;
 pub mod promiscuous;
+pub mod log;
 pub mod run;
 pub mod sensors;
 pub mod sonde;
@@ -66,6 +67,8 @@ enum Commands {
     },
     /// daemon mode
     Run,
+    /// log mode
+    Log,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
@@ -99,6 +102,7 @@ impl Cli {
             Some(Commands::Data4) => data4::run(rf, config),
             Some(Commands::Sonde { temp }) => sonde::run(rf, temp, config),
             Some(Commands::Run) => run::run(rf, config),
+            Some(Commands::Log) => log::run(rf, config),
             None => {
                 println!("main");
                 Ok(())

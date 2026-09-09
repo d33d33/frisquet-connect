@@ -62,3 +62,16 @@ cargo run -- area1
 ``` bash
 cargo run -- help 
 ```
+
+## Install
+
+``` bash
+sudo useradd -m -d  /opt/frisquet frisquet
+cd /opt/frisquet
+su frisquet
+git clone https://github.com/d33d33/frisquet-connect.git
+sudo usermod -a -G frisquet $USER
+sudo chmod -R g+rw /opt/frisquet
+sudo chmod g+x /opt/frisquet
+cargo build --release
+```

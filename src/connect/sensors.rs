@@ -14,20 +14,20 @@ use super::Assert;
 #[deku(endian = "big")]
 pub struct SensorsMsg {
     len: u8,
-    temp_ecs: i16,
-    temp_cdc: i16,
-    temp_depart_1: i16,
+    pub temp_ecs: i16,
+    pub temp_cdc: i16,
+    pub temp_depart_1: i16,
     temp_depart_2: i16,
     temp_depart_3: i16,
     data: [u8; 26],
-    temp_ambi_1: i16,
+    pub temp_ambi_1: i16,
     temp_ambi_2: i16,
     temp_ambi_3: i16,
     data2: [u8; 6],
-    temp_cons_1: i16,
+    pub temp_cons_1: i16,
     temp_cons_2: i16,
     temp_cons_3: i16,
-    temp_exterieur: i16,
+    pub temp_exterieur: i16,
 }
 
 impl fmt::Display for SensorsMsg {

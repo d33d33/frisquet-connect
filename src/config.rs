@@ -11,6 +11,7 @@ pub struct Config {
     pub frisquet: Option<Frisquet>,
     pub sonde: Option<Frisquet>,
     pub home_assistant: Option<HAConfig>,
+    pub warp: Option<WarpConfig>,
 
     pub serial: Option<Serial>,
     pub mqtt: Option<MQTT>,
@@ -38,6 +39,12 @@ pub struct HAConfig {
     pub token: String,
     pub entity_id: String,
     pub temperature_field: String,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct WarpConfig {
+    pub url: String,
+    pub token: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -106,7 +113,14 @@ impl Config {
     pub fn home_assistant(&mut self) -> Result<&mut HAConfig, ConfigError> {
         match &mut self.home_assistant {
             Some(home_assistant) => Ok(home_assistant),
-            None => Err(ConfigError::new("missing required config: sonde")),
+            None => Err(ConfigError::new("missing required config: home_assistant")),
+        }
+    }
+
+    pub fn warp(&mut self) -> Result<&mut WarpConfig, ConfigError> {
+        match &mut self.warp {
+            Some(warp) => Ok(warp),
+            None => Err(ConfigError::new("missing required config: warp")),
         }
     }
 
