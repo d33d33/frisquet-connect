@@ -13,6 +13,14 @@ client_id = "frisquet-connect"
 cmd_topic = "/frisquet/cmd"
 lst_topic = "/frisquet/listen"
 
+# Publishes the readings to Home Assistant (MQTT discovery) in daemon mode.
+# Unlike [mqtt], which replaces [serial] to drive the radio.
+[ha_mqtt]
+broker = "tcp://localhost:1883"
+client_id = "frisquet-ha"
+username = "user"
+password = "password"
+
 [area1]
 comfort = 21.5
 reduced = 19.0

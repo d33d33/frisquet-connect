@@ -12,6 +12,7 @@ pub struct Config {
     pub sonde: Option<Frisquet>,
     pub home_assistant: Option<HAConfig>,
     pub warp: Option<WarpConfig>,
+    pub ha_mqtt: Option<HaMqttConfig>,
 
     pub serial: Option<Serial>,
     pub mqtt: Option<MQTT>,
@@ -45,6 +46,16 @@ pub struct HAConfig {
 pub struct WarpConfig {
     pub url: String,
     pub token: String,
+}
+
+/// Broker where the readings are published for Home Assistant.
+/// Not to be confused with `MQTT`, which drives the radio.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct HaMqttConfig {
+    pub broker: String,
+    pub client_id: String,
+    pub username: Option<String>,
+    pub password: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

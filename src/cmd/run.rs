@@ -8,15 +8,27 @@ use warp10::Warp10Serializable;
 
 use crate::config::{Config, WarpConfig};
 use crate::connect::sensors::{SensorsMsg, connect_sensors};
+use crate::homeassistant::Publisher;
 use crate::rf::RFClient;
 
 pub fn run(rf: &mut Box<dyn RFClient>, config: &mut Config) -> Result<(), Box<dyn Error>> {
+    let mut ha = match &config.ha_mqtt {
+        Some(config) => Some(Publisher::new(config)?),
+        None => None,
+    };
+
     loop {
         match connect_sensors(rf, config.frisquet()?) {
             Err(err) => {
                 println!("rf error: {:?}", err);
+                if let Some(ha) = &mut ha {
+                    ha.missed();
+                }
             }
             Ok((_meta, sensor)) => {
+                if let Some(ha) = &mut ha {
+                    ha.publish(&sensor);
+                }
                 send_metrics(sensor, config.warp()?)
             }
         }
