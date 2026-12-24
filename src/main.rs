@@ -4,6 +4,7 @@ pub mod cmd;
 pub mod config;
 pub mod connect;
 pub mod datasource;
+pub mod homeassistant;
 pub mod rf;
 
 fn main() -> Result<(), Box<dyn Error>> {
