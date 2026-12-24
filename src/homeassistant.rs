@@ -6,13 +6,10 @@ use paho_mqtt as mqtt;
 use serde_json::{Value, json};
 
 use crate::config::HaMqttConfig;
-use crate::connect::sensors::SensorsMsg;
+use crate::connect::sensors::{NO_PROBE, SensorsMsg};
 
 const STATE_TOPIC: &str = "frisquet/state";
 const AVAILABILITY_TOPIC: &str = "frisquet/availability";
-
-/// What the boiler sends for a probe that is not installed (127.0 °C).
-const NO_PROBE: i16 = 1270;
 
 /// Unanswered requests in a row before the sensors are marked unavailable:
 /// a single lost radio frame is not an outage.
