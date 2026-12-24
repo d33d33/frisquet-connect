@@ -121,6 +121,31 @@ impl fmt::Display for SensorsMsg {
     }
 }
 
+/// What the boiler sends for a probe that is not installed (127.0 °C).
+pub const NO_PROBE: i16 = 1270;
+
+impl SensorsMsg {
+    /// Now and then the radio drops or adds one bit in the middle of a message.
+    /// Everything after it is shifted, so the room, setpoint and outside
+    /// temperatures come out halved or doubled.
+    ///
+    /// Zones 2 and 3 give it away: a zone without a flow probe must not have a
+    /// room probe either (both read exactly 127.0), and a room is never
+    /// outside 0 to 50 °C. If zones 2 and 3 are both installed, a halved
+    /// reading can still look plausible and go unnoticed.
+    pub fn is_garbled(&self) -> bool {
+        [
+            (self.temp_depart_2, self.temp_ambi_2),
+            (self.temp_depart_3, self.temp_ambi_3),
+        ]
+        .iter()
+        .any(|&(flow, room)| {
+            (flow == NO_PROBE) != (room == NO_PROBE)
+                || (room != NO_PROBE && !(0..=500).contains(&room))
+        })
+    }
+}
+
 impl Assert for SensorsMsg {
     fn assert(&self) -> bool {
         self.len as usize == 0x38 // length is expected to represent the msg length(56)
@@ -163,5 +188,44 @@ pub fn connect_sensors(
             }
             None => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn garbled(data: &str) -> bool {
+        let data = hex::decode(data).unwrap();
+        let (_, sensors) = SensorsMsg::from_bytes((&data, 0)).unwrap();
+        sensors.is_garbled()
+    }
+
+    // Real messages from the boiler.
+    #[test]
+    fn test_good_readings() {
+        for data in [
+            "3801a0027b017604f604f6017100000000000000001400000d017f0000000000000000000000db04f604f6018000c600c600dc00000000008d",
+            "3801a402bf018d04f604f601e700690000000800001400000d01970000000000000000000000db04f604f6018500c600c600dc000000000089",
+        ] {
+            assert!(!garbled(data), "{}", data);
+        }
+    }
+
+    #[test]
+    fn test_halved_readings() {
+        for data in [
+            "3801a0027b017604f604f6017100000000000000001400000d017f00000000000000000000006d827b027b00c000630063006e000000000046",
+            "38015902bf019204f604f601e700a50000000800000e00000d018900000000000000000000006e827b027b00c800630063006e00000000003d",
+        ] {
+            assert!(garbled(data), "{}", data);
+        }
+    }
+
+    #[test]
+    fn test_doubled_reading() {
+        assert!(garbled(
+            "3801a0024b017104f604f6016800000000000000001400000d01840000000000000000000001b609ec09ec0302018c018c01b8000000000116"
+        ));
     }
 }
